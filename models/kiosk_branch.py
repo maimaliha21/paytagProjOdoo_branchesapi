@@ -60,3 +60,51 @@ class KioskBranch(models.Model):
         self.payment_engine_url = settings_dict.get('paymentEngineUrl', '')
         self.settings_password = settings_dict.get('settingsPassword', '')
 
+    def action_set_current(self):
+        """Set this branch as current and unset others. Also sync password to all branches."""
+        # Unset all other branches
+        self.search([('id', '!=', self.id)]).write({'is_current': False})
+        # Set this branch as current
+        self.write({'is_current': True})
+        
+        # Sync password to all branches
+        if self.settings_password:
+            self.search([('id', '!=', self.id)]).write({
+                'settings_password': self.settings_password
+            })
+            # Also update settings_json for all branches
+            for branch in self.search([('id', '!=', self.id)]):
+                settings = branch.get_settings_dict()
+                settings['settingsPassword'] = self.settings_password
+                branch.set_settings_dict(settings)
+        
+        return True
+
+    @api.model
+    def create(self, vals):
+        """Override create to sync password when creating new branch"""
+        res = super(KioskBranch, self).create(vals)
+        # If this is set as current, sync password
+        if res.is_current and res.settings_password:
+            res.action_set_current()
+        return res
+
+    def write(self, vals):
+        """Override write to sync password when password changes"""
+        # If password is being changed, sync to all branches
+        if 'settings_password' in vals:
+            new_password = vals['settings_password']
+            # Update all branches with new password
+            self.search([]).write({'settings_password': new_password})
+            # Update settings_json for all branches
+            for branch in self.search([]):
+                settings = branch.get_settings_dict()
+                settings['settingsPassword'] = new_password
+                branch.set_settings_dict(settings)
+        
+        # If setting as current, unset others
+        if vals.get('is_current'):
+            self.search([('id', '!=', self.id)]).write({'is_current': False})
+        
+        return super(KioskBranch, self).write(vals)
+

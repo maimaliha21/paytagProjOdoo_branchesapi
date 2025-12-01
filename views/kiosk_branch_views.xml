@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Kiosk Branch List/Tree View -->
+        <record id="view_kiosk_branch_tree" model="ir.ui.view">
+            <field name="name">kiosk.branch.tree</field>
+            <field name="model">kiosk.branch</field>
+            <field name="arch" type="xml">
+                <list string="Kiosk Branches" editable="bottom">
+                    <field name="is_current" widget="boolean_toggle"/>
+                    <field name="name"/>
+                    <field name="branch_id"/>
+                    <field name="printer_name"/>
+                    <field name="paytag_api_ip"/>
+                    <field name="odoo_url"/>
+                    <field name="settings_password" password="True"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Kiosk Branch Form View -->
+        <record id="view_kiosk_branch_form" model="ir.ui.view">
+            <field name="name">kiosk.branch.form</field>
+            <field name="model">kiosk.branch</field>
+            <field name="arch" type="xml">
+                <form string="Kiosk Branch">
+                    <header>
+                        <button name="action_set_current" string="Set as Current Branch"
+                                type="object" class="btn-primary"
+                                invisible="is_current"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="toggle_active" type="object" class="oe_stat_button" icon="fa-check-circle"
+                                    invisible="not is_current">
+                                <field name="is_current" widget="boolean_button"
+                                       options='{"terminology": "current"}'
+                                       readonly="1"/>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <label for="name" class="oe_edit_only"/>
+                            <h1>
+                                <field name="name" placeholder="Branch Name"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="branch_id" required="1"/>
+                                <field name="is_current"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Printer Settings" name="printer">
+                                <group>
+                                    <group>
+                                        <field name="printer_name"/>
+                                        <field name="printer_url"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="API Settings" name="api">
+                                <group>
+                                    <group>
+                                        <field name="paytag_api_ip"/>
+                                        <field name="odoo_url"/>
+                                        <field name="payment_engine_url"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="Security" name="security">
+                                <group>
+                                    <group>
+                                        <field name="settings_password" password="True"
+                                               help="This password will be synced to all branches"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="Advanced" name="advanced">
+                                <group>
+                                    <field name="settings_json" widget="text"
+                                           placeholder="JSON settings (auto-generated from fields above)"/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Kiosk Branch Search View -->
+        <record id="view_kiosk_branch_search" model="ir.ui.view">
+            <field name="name">kiosk.branch.search</field>
+            <field name="model">kiosk.branch</field>
+            <field name="arch" type="xml">
+                <search string="Kiosk Branches">
+                    <field name="name"/>
+                    <field name="branch_id"/>
+                    <field name="printer_name"/>
+                    <field name="paytag_api_ip"/>
+
+                    <filter string="Current Branch" name="current" domain="[('is_current', '=', True)]"/>
+                    <filter string="Other Branches" name="not_current" domain="[('is_current', '=', False)]"/>
+
+                    <group expand="0" string="Group By">
+                        <filter string="Current Status" name="group_current" context="{'group_by': 'is_current'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Kiosk Branch Action -->
+        <record id="action_kiosk_branch" model="ir.actions.act_window">
+            <field name="name">Kiosk Branches</field>
+            <field name="res_model">kiosk.branch</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_kiosk_branch_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first kiosk branch!
+                </p>
+                <p>
+                    Configure branches for your kiosk system. Each branch can have its own settings
+                    for printer, API endpoints, and payment engine. The password is shared across all branches.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu item UNDER POS > Configuration > Products (same place as KAD Settings) -->
+        <menuitem
+            id="menu_kiosk_branch"
+            name="Kiosk Branches"
+            parent="point_of_sale.menu_point_config_product"
+            action="action_kiosk_branch"
+            sequence="20"/>
+    </data>
+</odoo>
